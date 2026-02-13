@@ -1,0 +1,4 @@
+pandas>=2.0.0
+mysql-connector-python>=8.0.0
+# For PostgreSQL, uncomment the line below:
+# psycopg2-binary>=2.9.0

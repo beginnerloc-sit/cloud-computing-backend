@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>COVID-19 Analytics Dashboard</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 20px;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            color: white;
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+        }
+
+        .dashboard {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .card h2 {
+            color: #667eea;
+            margin-bottom: 15px;
+            font-size: 1.5em;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 10px;
+        }
+
+        .stat {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px solid #eee;
+        }
+
+        .stat:last-child {
+            border-bottom: none;
+        }
+
+        .stat-label {
+            font-weight: 600;
+            color: #555;
+        }
+
+        .stat-value {
+            color: #667eea;
+            font-weight: bold;
+        }
+
+        .loading {
+            text-align: center;
+            color: #999;
+            padding: 20px;
+        }
+
+        .error {
+            background: #fee;
+            color: #c33;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 10px 0;
+        }
+
+        .upload-section {
+            background: white;
+            border-radius: 10px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            margin-top: 30px;
+        }
+
+        .upload-section h2 {
+            color: #667eea;
+            margin-bottom: 20px;
+        }
+
+        .upload-form {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        select, input[type="file"] {
+            padding: 10px;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            font-size: 1em;
+        }
+
+        button {
+            background: #667eea;
+            color: white;
+            padding: 12px 30px;
+            border: none;
+            border-radius: 5px;
+            font-size: 1em;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        button:hover {
+            background: #5568d3;
+        }
+
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+
+        .success {
+            background: #efe;
+            color: #3c3;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 10px 0;
+        }
+
+        .chart-placeholder {
+            height: 200px;
+            background: linear-gradient(45deg, #f0f0f0 25%, transparent 25%, transparent 75%, #f0f0f0 75%, #f0f0f0),
+                        linear-gradient(45deg, #f0f0f0 25%, transparent 25%, transparent 75%, #f0f0f0 75%, #f0f0f0);
+            background-size: 20px 20px;
+            background-position: 0 0, 10px 10px;
+            border-radius: 5px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #999;
+            margin-top: 15px;
+        }
+
+        .api-links {
+            margin-top: 20px;
+            text-align: center;
+        }
+
+        .api-links a {
+            color: white;
+            text-decoration: none;
+            margin: 0 15px;
+            padding: 10px 20px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 5px;
+            transition: background 0.3s;
+        }
+
+        .api-links a:hover {
+            background: rgba(255,255,255,0.3);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🦠 COVID-19 Analytics Dashboard</h1>
+        
+        <div class="api-links">
+            <a href="http://localhost:8000/docs" target="_blank">📚 API Documentation</a>
+            <a href="http://localhost:8000/redoc" target="_blank">📖 ReDoc</a>
+        </div>
+
+        <div class="dashboard">
+            <!-- Infections Card -->
+            <div class="card">
+                <h2>📊 Weekly Infections</h2>
+                <div id="infections-content" class="loading">Loading...</div>
+                <div class="chart-placeholder">Chart visualization here</div>
+            </div>
+
+            <!-- Deaths Card -->
+            <div class="card">
+                <h2>💔 COVID-19 Deaths</h2>
+                <div id="deaths-content" class="loading">Loading...</div>
+            </div>
+
+            <!-- ICU Utilization Card -->
+            <div class="card">
+                <h2>🏥 ICU Bed Utilization</h2>
+                <div id="icu-content" class="loading">Loading...</div>
+            </div>
+
+            <!-- Vaccination Card -->
+            <div class="card">
+                <h2>💉 Vaccination Status</h2>
+                <div id="vaccination-content" class="loading">Loading...</div>
+            </div>
+
+            <!-- Hospitalizations Card -->
+            <div class="card">
+                <h2>🚑 Hospitalizations</h2>
+                <div id="hospitalizations-content" class="loading">Loading...</div>
+            </div>
+
+            <!-- Clinics Card -->
+            <div class="card">
+                <h2>🏪 Vaccination Clinics</h2>
+                <div id="clinics-content" class="loading">Loading...</div>
+            </div>
+        </div>
+
+        <!-- Upload Section -->
+        <div class="upload-section">
+            <h2>📤 Upload New Data</h2>
+            <div class="upload-form">
+                <select id="dataType">
+                    <option value="">-- Select Data Type --</option>
+                    <option value="infections">COVID-19 Infections</option>
+                    <option value="deaths">COVID-19 Deaths</option>
+                    <option value="hospitalizations">Hospitalizations</option>
+                    <option value="icu-utilization">ICU Utilization</option>
+                    <option value="new-admissions">New Admissions</option>
+                    <option value="vaccination-progress">Vaccination Progress</option>
+                    <option value="vaccination-by-age">Vaccination by Age</option>
+                    <option value="clinics">Vaccination Clinics</option>
+                </select>
+                <input type="file" id="csvFile" accept=".csv">
+                <button onclick="uploadData()" id="uploadBtn">Upload Data</button>
+                <div id="uploadStatus"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:8000';
+
+        // Fetch and display infections data
+        async function loadInfections() {
+            try {
+                const response = await fetch(`${API_BASE}/api/analytics/infections/weekly?limit=5`);
+                const data = await response.json();
+                
+                let html = '';
+                if (data.summary) {
+                    html += `
+                        <div class="stat">
+                            <span class="stat-label">Total Records:</span>
+                            <span class="stat-value">${data.summary.total_records}</span>
+                        </div>
+                        <div class="stat">
+                            <span class="stat-label">Total Infections:</span>
+                            <span class="stat-value">${data.summary.total_infections.toLocaleString()}</span>
+                        </div>
+                        <div class="stat">
+                            <span class="stat-label">Weekly Average:</span>
+                            <span class="stat-value">${data.summary.average_weekly.toLocaleString()}</span>
+                        </div>
+                    `;
+                }
+                
+                document.getElementById('infections-content').innerHTML = html;
+            } catch (error) {
+                document.getElementById('infections-content').innerHTML = 
+                    `<div class="error">Error loading data: ${error.message}</div>`;
+            }
+        }
+
+        // Fetch and display deaths data
+        async function loadDeaths() {
+            try {
+                const response = await fetch(`${API_BASE}/api/analytics/deaths/monthly`);
+                const data = await response.json();
+                
+                let html = `
+                    <div class="stat">
+                        <span class="stat-label">Total Deaths:</span>
+                        <span class="stat-value">${data.summary.total_deaths}</span>
+                    </div>
+                `;
+                
+                // Show top age groups
+                const topAgeGroups = data.data.slice(0, 3);
+                topAgeGroups.forEach(item => {
+                    html += `
+                        <div class="stat">
+                            <span class="stat-label">${item.age_groups} (${item.as_of_month}):</span>
+                            <span class="stat-value">${item.total_deaths}</span>
+                        </div>
+                    `;
+                });
+                
+                document.getElementById('deaths-content').innerHTML = html;
+            } catch (error) {
+                document.getElementById('deaths-content').innerHTML = 
+                    `<div class="error">Error loading data: ${error.message}</div>`;
+            }
+        }
+
+        // Fetch and display ICU data
+        async function loadICU() {
+            try {
+                const response = await fetch(`${API_BASE}/api/viz/icu/status-distribution`);
+                const data = await response.json();
+                
+                let html = '';
+                data.data.forEach(item => {
+                    html += `
+                        <div class="stat">
+                            <span class="stat-label">${item.status}:</span>
+                            <span class="stat-value">${parseFloat(item.avg_count).toFixed(1)} beds</span>
+                        </div>
+                    `;
+                });
+                
+                document.getElementById('icu-content').innerHTML = html;
+            } catch (error) {
+                document.getElementById('icu-content').innerHTML = 
+                    `<div class="error">Error loading data: ${error.message}</div>`;
+            }
+        }
+
+        // Fetch and display vaccination data
+        async function loadVaccination() {
+            try {
+                const response = await fetch(`${API_BASE}/api/analytics/vaccination/by-age`);
+                const data = await response.json();
+                
+                let html = `
+                    <div class="stat">
+                        <span class="stat-label">Overall Protected:</span>
+                        <span class="stat-value">${data.summary.overall_protected}%</span>
+                    </div>
+                    <div class="stat">
+                        <span class="stat-label">Overall Unprotected:</span>
+                        <span class="stat-value">${data.summary.overall_unprotected}%</span>
+                    </div>
+                `;
+                
+                // Show age groups
+                data.data.slice(0, 3).forEach(item => {
+                    html += `
+                        <div class="stat">
+                            <span class="stat-label">Age ${item.age}:</span>
+                            <span class="stat-value">${item.minimum_protection}% protected</span>
+                        </div>
+                    `;
+                });
+                
+                document.getElementById('vaccination-content').innerHTML = html;
+            } catch (error) {
+                document.getElementById('vaccination-content').innerHTML = 
+                    `<div class="error">Error loading data: ${error.message}</div>`;
+            }
+        }
+
+        // Fetch and display hospitalizations data
+        async function loadHospitalizations() {
+            try {
+                const response = await fetch(`${API_BASE}/api/analytics/hospitalizations/trend?clinical_status=Hospitalised`);
+                const data = await response.json();
+                
+                let html = `
+                    <div class="stat">
+                        <span class="stat-label">Total Cases:</span>
+                        <span class="stat-value">${data.summary.total_cases.toFixed(0)}</span>
+                    </div>
+                `;
+                
+                // Show recent weeks
+                data.data.slice(0, 3).forEach(item => {
+                    html += `
+                        <div class="stat">
+                            <span class="stat-label">${item.epi_week}:</span>
+                            <span class="stat-value">${parseFloat(item.total_count).toFixed(1)} cases</span>
+                        </div>
+                    `;
+                });
+                
+                document.getElementById('hospitalizations-content').innerHTML = html;
+            } catch (error) {
+                document.getElementById('hospitalizations-content').innerHTML = 
+                    `<div class="error">Error loading data: ${error.message}</div>`;
+            }
+        }
+
+        // Fetch and display clinics data
+        async function loadClinics() {
+            try {
+                const response = await fetch(`${API_BASE}/api/analytics/clinics`);
+                const data = await response.json();
+                
+                let html = `
+                    <div class="stat">
+                        <span class="stat-label">Total Clinics:</span>
+                        <span class="stat-value">${data.summary.total_clinics}</span>
+                    </div>
+                `;
+                
+                // Show sample clinics
+                data.data.slice(0, 3).forEach(item => {
+                    html += `
+                        <div class="stat">
+                            <span class="stat-label">${item.name}</span>
+                        </div>
+                    `;
+                });
+                
+                document.getElementById('clinics-content').innerHTML = html;
+            } catch (error) {
+                document.getElementById('clinics-content').innerHTML = 
+                    `<div class="error">Error loading data: ${error.message}</div>`;
+            }
+        }
+
+        // Upload data function
+        async function uploadData() {
+            const dataType = document.getElementById('dataType').value;
+            const fileInput = document.getElementById('csvFile');
+            const statusDiv = document.getElementById('uploadStatus');
+            const uploadBtn = document.getElementById('uploadBtn');
+            
+            if (!dataType) {
+                statusDiv.innerHTML = '<div class="error">Please select a data type</div>';
+                return;
+            }
+            
+            if (!fileInput.files.length) {
+                statusDiv.innerHTML = '<div class="error">Please select a CSV file</div>';
+                return;
+            }
+            
+            const formData = new FormData();
+            formData.append('file', fileInput.files[0]);
+            
+            uploadBtn.disabled = true;
+            statusDiv.innerHTML = '<div class="loading">Uploading...</div>';
+            
+            try {
+                const response = await fetch(`${API_BASE}/api/upload/${dataType}`, {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const result = await response.json();
+                
+                if (response.ok) {
+                    statusDiv.innerHTML = `
+                        <div class="success">
+                            ✓ Upload successful!<br>
+                            Request ID: ${result.request_id}<br>
+                            Records: ${result.records_received}<br>
+                            Status: ${result.status}
+                        </div>
+                    `;
+                    
+                    // Reload data after a delay
+                    setTimeout(() => {
+                        loadAllData();
+                    }, 2000);
+                } else {
+                    statusDiv.innerHTML = `<div class="error">Upload failed: ${result.detail || 'Unknown error'}</div>`;
+                }
+            } catch (error) {
+                statusDiv.innerHTML = `<div class="error">Upload error: ${error.message}</div>`;
+            } finally {
+                uploadBtn.disabled = false;
+            }
+        }
+
+        // Load all data
+        function loadAllData() {
+            loadInfections();
+            loadDeaths();
+            loadICU();
+            loadVaccination();
+            loadHospitalizations();
+            loadClinics();
+        }
+
+        // Load data on page load
+        window.addEventListener('load', loadAllData);
+
+        // Refresh data every 60 seconds
+        setInterval(loadAllData, 60000);
+    </script>
+</body>
+</html>
